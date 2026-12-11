@@ -35,22 +35,9 @@ end
 keymap("n", "<leader>ca", capture_wiki_vimwiki)
 keymap("n", "<leader>cja", capture_wiki_work)
 
--- Generate github link
-local function generate_github_link()
-  local commit = vim.fn.system("git rev-parse HEAD 2> /dev/null | tr -d '\\n'")
-  local linenr = vim.api.nvim_win_get_cursor(0)[1]
-  local filename = vim.fn.expand("%")
-  local github = string.gsub(
-    string.gsub(string.gsub(vim.fn.system("git remote get-url origin 2> /dev/null | tr -d '\\n'"), "git@", "https://"), "%.git", ""),
-    "com%:",
-    "com/"
-  )
-  local link = github .. "/blob/" .. commit .. "/" .. filename .. "#L" .. linenr
-  vim.fn.setreg("+", link)
-  print("copied: " .. link)
-end
-
-keymap("n", "<leader>gy", generate_github_link)
+keymap("n", "<leader>gy", function()
+  require("github_link").copy()
+end, { desc = "Copy GitHub link to current line" })
 
 -- Open PR from branch
 local function open_pr()
@@ -93,11 +80,43 @@ keymap("n", "<leader>ot", open_todo_file)
 
 -- Judge function
 local function judge()
-  local filename = vim.fn.expand("%")
-  local linenr = vim.api.nvim_win_get_cursor(0)[1]
-  local columnnr = vim.fn.col("$") - 1
-  local command = "judge -a " .. filename .. ":" .. linenr .. ":" .. columnnr
-  vim.api.nvim_command("silent !" .. command)
+  local filename = vim.fn.expand("%:p")
+  if filename == "" then
+    return
+  end
+  local buffer = vim.api.nvim_get_current_buf()
+  if vim.bo[buffer].modified then
+    vim.notify("Save the buffer before running Judge", vim.log.levels.WARN)
+    return
+  end
+
+  local venv = vim.fs.find(function(name, path)
+    return (name == ".venv" or name == "venv") and vim.fn.executable(path .. "/" .. name .. "/bin/judge") == 1
+  end, {
+    path = vim.fs.dirname(filename),
+    upward = true,
+  })[1]
+
+  local env = { NO_COLOR = "1" }
+  if venv then
+    env.VIRTUAL_ENV = venv
+    env.PATH = venv .. "/bin:" .. vim.env.PATH
+  end
+
+  local line = vim.api.nvim_win_get_cursor(0)[1]
+  local column = vim.fn.col("$") - 1
+  local target = string.format("%s:%d:%d", filename, line, column)
+  local changedtick = vim.api.nvim_buf_get_changedtick(buffer)
+  local result = vim.system({ "/usr/bin/env", "judge", "-a", target }, { env = env }):wait()
+  vim.cmd("checktime " .. buffer)
+
+  -- Judge returns 1 when an expectation fails, even after applying its correction.
+  if result.code == 1 and vim.api.nvim_buf_get_changedtick(buffer) ~= changedtick then
+    vim.notify("Judge applied corrections")
+  elseif result.code ~= 0 then
+    local message = vim.trim(result.stderr or "")
+    vim.notify("judge failed: " .. (message ~= "" and message or "exit code " .. result.code), vim.log.levels.ERROR)
+  end
 end
 
 keymap("n", "<leader>le", judge)
