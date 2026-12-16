@@ -75,7 +75,11 @@ local function switch(path)
   local ok, err = change_workspace(path)
   if not ok then fail(tostring(err)); return end
   previous_path = old
-  revset.reset()
+  -- jjui keeps its startup default across change_workspace().
+  local saved_revset = command("config", "get", "revsets.log")
+  if saved_revset then
+    revset.set(strip_newline(saved_revset))
+  end
   revisions.refresh({ keep_selections = false })
   revisions.jump_to_working_copy()
   flash("Workspace: " .. path)

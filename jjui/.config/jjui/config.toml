@@ -23,6 +23,12 @@ key = "ctrl+e"
 action = "revisions.describe"
 scope = "revisions"
 
+[[bindings]]
+key = "shift+d"
+action = "revisions.open_diff_range"
+scope = "revisions"
+desc = "diff range"
+
 # The default binding is alt+n, which terminals commonly reserve for Meta.
 [[bindings]]
 key = "shift+n"
@@ -408,3 +414,58 @@ exec_shell(cmd)
 action = "dundre_status"
 key = "ctrl+g"
 scope = "revisions"
+
+
+[[actions]]
+name = "review-in-lens"
+desc = "Review selected change in Lens"
+lua = '''
+local id = context.commit_id()
+if not id or id == "" then return end
+exec_shell("lens --revset " .. id)
+revisions.refresh({ keep_selections = true })
+'''
+
+[[bindings]]
+action = "review-in-lens"
+key = "shift+v"
+scope = "revisions"
+
+
+[[actions]]
+name = "save-default-revset"
+lua = '''
+local expression = revset.current()
+if not expression or expression:match("^%s*$") then
+  flash("No active revset to save")
+  return
+end
+
+-- jj config set expects a TOML expression.
+local escaped = expression:gsub('[%z\1-\31\127\\"]', function(char)
+  return string.format("\\u%04X", char:byte())
+end)
+local workspace, workspace_err =
+  jj("workspace", "list", "-T", 'if(self.current_workspace(), name ++ "\\n", "")')
+if workspace_err then
+  flash(workspace_err)
+  return
+end
+workspace = workspace:gsub("\r?\n$", "")
+if workspace == "" then
+  flash("Could not determine the current workspace")
+  return
+end
+
+local is_default = workspace == "default"
+local scope = is_default and "--workspace" or "--repo"
+local _, err = jj("config", "set", scope, "revsets.log", '"' .. escaped .. '"')
+flash(err or (is_default and "Revset saved for the default workspace"
+  or "Revset saved for all other workspaces in this repo"))
+'''
+
+[[bindings]]
+action = "save-default-revset"
+key = "ctrl+s"
+scope = "revisions"
+desc = "Save default revset"

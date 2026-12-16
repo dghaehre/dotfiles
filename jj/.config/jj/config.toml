@@ -15,6 +15,7 @@ log = "builtin_log() ~ ::bookmarks('archive/*') | present(@) | trunk()"
 'archives' = 'builtin_log() | bookmarks("archive/*") | present(@) | trunk()'
 'stack(x)' = 'trunk()..x'
 'ctx' = 'stack(@)'
+'default' = "builtin_log() ~ ::bookmarks('archive/*') | present(@) | trunk()"
 
 [aliases]
 # It updates the closest bookmark ancestor to point to the current revision, giving me an easy command to type before I jj git push
