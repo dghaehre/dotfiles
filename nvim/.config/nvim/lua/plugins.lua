@@ -1,5 +1,16 @@
 -- Plugin management using vim.pack (Neovim 0.12+)
 
+if vim.g.gitgutter_enabled == nil then
+	-- GitGutter runs repository lookups synchronously during startup.
+	vim.g.gitgutter_enabled = 0
+	vim.api.nvim_create_autocmd("VimEnter", {
+		once = true,
+		callback = vim.schedule_wrap(function()
+			vim.cmd.GitGutterEnable()
+		end),
+	})
+end
+
 vim.pack.add({
 	-- Git
 	{ src = "https://github.com/airblade/vim-gitgutter" },
