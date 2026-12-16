@@ -33,6 +33,10 @@ in the same repository before changing directory. The handoff is one-shot and
 is cleared before validation. jjui can open from any pane; `g` reports an error
 without changing anything unless the pane that opened it is currently Fish.
 
+The tmux binding passes `.` as jjui's repository location. With two command
+arguments, tmux executes jjui directly instead of starting Fish to run a
+single command string. The popup still starts in the calling pane's directory.
+
 Stop processes using a workspace before trashing it. Tracked/unignored edits
 are snapshotted first; ignored files are recoverable from Trash, not jj history.
 Workspace switching does not reload repository-specific jjui configuration.
