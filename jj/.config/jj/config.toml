@@ -7,6 +7,15 @@ email = "dghaehre@gmail.com"
 [snapshot]
 auto-update-stale = true
 
+[revsets]
+log = "builtin_log() ~ ::bookmarks('archive/*') | present(@) | trunk()"
+
+[revset-aliases]
+'context' = 'fork_point(@ | trunk())::(@ | trunk())'
+'archives' = 'builtin_log() | bookmarks("archive/*") | present(@) | trunk()'
+'stack(x)' = 'trunk()..x'
+'ctx' = 'stack(@)'
+
 [aliases]
 # It updates the closest bookmark ancestor to point to the current revision, giving me an easy command to type before I jj git push
 tug = ["bookmark", "move", "--from", "heads(::@- & bookmarks())", "--to", "@"]
@@ -14,6 +23,7 @@ tug = ["bookmark", "move", "--from", "heads(::@- & bookmarks())", "--to", "@"]
 tug- = ["bookmark", "move", "--from", "heads(::@- & bookmarks())", "--to", "@-"]
 
 mine = ["bookmark", "list", "-r", "mine()"]
+ctx = ["log", "-r", "stack(@)"]
 
 # Fetch, then restack outstanding mutable branches (including their descendants).
 # Based on https://github.com/jj-vcs/jj/discussions/8484.
@@ -73,14 +83,7 @@ merge-editor = ":builtin"
 diff-editor = ["nvim", "-c", "DiffEditor $left $right $output"]
 # hunk.nvim renders the diff itself, so the JJ-INSTRUCTIONS file is just noise.
 diff-instructions = false
-diff-formatter = "delta"
-
-[revsets]
-log = "builtin_log() ~ ::bookmarks('archive/*') | present(@) | trunk()"
-
-[revset-aliases]
-'context' = 'fork_point(@ | trunk())::(@ | trunk())'
-'archives' = "builtin_log() | ~ bookmarks('archive/*') | present(@) | trunk()"
+# diff-formatter = "delta"
 
 # 'bases' = 'dev'
 # 'downstream(x,y)' = '(x::y) & y'
