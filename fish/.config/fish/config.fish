@@ -1,9 +1,14 @@
 ##################### DEFAULTS ####################
 #-------------------------------------------------#
 # Mac specofic
-eval "$(/opt/homebrew/bin/brew shellenv)"
+# Nested shells already inherit Homebrew's environment.
+if not set -q HOMEBREW_PREFIX; or not contains -- /opt/homebrew/bin $PATH; or not contains -- /opt/homebrew/sbin $PATH
+  /opt/homebrew/bin/brew shellenv fish | source
+end
 # set -x SHELL /bin/bash in case of errors
 setenv EDITOR 'nvim'
+setenv VISUAL 'nvim'
+set -gx JW_TINT 0
 # setenv BROWSER 'Firefox'
 set -e BROWSER
 export KEYTIMEOUT 1
@@ -44,7 +49,6 @@ abbr -a wc wt switch --create
 ##################### Abbr and aliases ####################
 #------------------------------------------------#
 abbr -a v 'nvim'
-abbr -a tmux 'tmux -u -c "open-tmux-session home"'
 abbr -a spu sudo pacman -Syu
 abbr -a sp sudo pacman
 abbr -a ss sudo systemctl
@@ -290,7 +294,7 @@ function fish_prompt
 
     if [ $PWD != $HOME ]
         set_color blue
-        echo -n (basename $PWD)
+        echo -n (path basename -- $PWD)
     else
         set_color blue
         echo -n '~'
@@ -345,8 +349,9 @@ set fish_pager_color_description yellow
 
 ##################### Fish GIT Prompt ########################
 #--------------------------------------------------------#
-set __fish_git_prompt_showuntrackedfiles 'yes'
-set __fish_git_prompt_showdirtystate 'yes'
+# Keep prompt redraws independent of repository size. Use git status for file changes.
+set __fish_git_prompt_showuntrackedfiles 'no'
+set __fish_git_prompt_showdirtystate 'no'
 set __fish_git_prompt_char_cleanstate ''
 set __fish_git_prompt_color 'green'
 set __fish_git_prompt_showstashstate ''
@@ -437,9 +442,3 @@ end
 # if type -q nvm
 #   nvm use lts/gallium > /dev/null
 # end
-
-if status is-interactive
-# >>> jj-navi shell init >>>
-command navi config shell init fish | source
-# <<< jj-navi shell init <<<
-end
